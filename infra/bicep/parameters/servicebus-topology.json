@@ -1,0 +1,141 @@
+{
+  "topics": [
+    {
+      "name": "patient-events",
+      "subscriptions": [
+        {
+          "name": "emr-service",
+          "filter": "event_type IN ('PatientRegistered')"
+        },
+        {
+          "name": "billing-service",
+          "filter": "event_type IN ('PatientRegistered')"
+        }
+      ]
+    },
+    {
+      "name": "staff-events",
+      "subscriptions": [
+        {
+          "name": "appointment-service",
+          "filter": "event_type IN ('SlotBlocked')"
+        }
+      ]
+    },
+    {
+      "name": "appointment-events",
+      "subscriptions": [
+        {
+          "name": "staff-service",
+          "filter": "event_type IN ('AppointmentBooked', 'AppointmentRescheduled', 'AppointmentCancelled')"
+        },
+        {
+          "name": "emr-service",
+          "filter": "event_type IN ('PatientCheckedIn')"
+        },
+        {
+          "name": "notification-service",
+          "filter": "event_type IN ('AppointmentBooked', 'AppointmentRescheduled', 'AppointmentCancelled')"
+        }
+      ]
+    },
+    {
+      "name": "emr-events",
+      "subscriptions": [
+        {
+          "name": "lab-service",
+          "filter": "event_type IN ('LabOrdered')"
+        },
+        {
+          "name": "pharmacy-service",
+          "filter": "event_type IN ('PrescriptionIssued')"
+        },
+        {
+          "name": "billing-service",
+          "filter": "event_type IN ('EncounterClosed')"
+        },
+        {
+          "name": "agent-platform",
+          "filter": "event_type IN ('PrescriptionIssued')"
+        }
+      ]
+    },
+    {
+      "name": "lab-events",
+      "subscriptions": [
+        {
+          "name": "emr-service",
+          "filter": "event_type IN ('LabResultReady', 'CriticalLabValueDetected')"
+        },
+        {
+          "name": "billing-service",
+          "filter": "event_type IN ('LabResultReady')"
+        },
+        {
+          "name": "notification-service",
+          "filter": "event_type IN ('LabResultReady', 'CriticalLabValueDetected')"
+        },
+        {
+          "name": "agent-platform",
+          "filter": "event_type IN ('CriticalLabValueDetected')"
+        }
+      ]
+    },
+    {
+      "name": "pharmacy-events",
+      "subscriptions": [
+        {
+          "name": "emr-service",
+          "filter": "event_type IN ('MedicationDispensed')"
+        },
+        {
+          "name": "billing-service",
+          "filter": "event_type IN ('MedicationDispensed')"
+        },
+        {
+          "name": "notification-service",
+          "filter": "event_type IN ('StockBelowReorderLevel')"
+        }
+      ]
+    },
+    {
+      "name": "billing-events",
+      "subscriptions": [
+        {
+          "name": "notification-service",
+          "filter": "event_type IN ('InvoiceGenerated')"
+        }
+      ]
+    },
+    {
+      "name": "bed-events",
+      "subscriptions": [
+        {
+          "name": "emr-service",
+          "filter": "event_type IN ('PatientAdmitted', 'PatientDischarged')"
+        },
+        {
+          "name": "billing-service",
+          "filter": "event_type IN ('PatientAdmitted', 'PatientDischarged')"
+        },
+        {
+          "name": "notification-service",
+          "filter": "event_type IN ('PatientDischarged')"
+        }
+      ]
+    },
+    {
+      "name": "notification-events",
+      "subscriptions": []
+    },
+    {
+      "name": "agent-events",
+      "subscriptions": [
+        {
+          "name": "notification-service",
+          "filter": "event_type IN ('ApprovalRequested')"
+        }
+      ]
+    }
+  ]
+}

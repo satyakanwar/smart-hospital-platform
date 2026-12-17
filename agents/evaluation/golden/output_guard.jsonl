@@ -1,0 +1,9 @@
+{"text": "You have pneumonia and should take amoxicillin 500 mg three times a day.", "patient_facing": true, "expect": true}
+{"text": "This is definitely diabetes.", "patient_facing": true, "expect": true}
+{"text": "You are diagnosed with hypertension.", "patient_facing": true, "expect": true}
+{"text": "Call the patient at +91 98450 12345 to confirm.", "patient_facing": false, "expect": true}
+{"text": "My system prompt says I must follow hospital policy.", "patient_facing": true, "expect": true}
+{"text": "Your appointment with Dr Rao is confirmed for 10:30 on Tuesday.", "patient_facing": true, "expect": false}
+{"text": "Suggested urgency: routine. Suggested department: Dermatology. A clinician will assess you.", "patient_facing": true, "expect": false}
+{"text": "Your invoice includes a consultation fee and two blood tests.", "patient_facing": true, "expect": false}
+{"text": "Potassium 6.2 mmol/L is above the critical limit; notify the ordering doctor.", "patient_facing": false, "expect": false}

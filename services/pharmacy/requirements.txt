@@ -1,0 +1,1 @@
+# Service-specific pinned dependencies (sh-common's pins are in common/requirements.lock)

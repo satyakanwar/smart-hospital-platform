@@ -1,0 +1,25 @@
+# Pinned runtime dependencies of sh-common (installed in every service image)
+fastapi==0.168.1
+uvicorn[standard]==0.58.0
+pydantic==2.14.4
+pydantic-settings==2.16.4
+SQLAlchemy[asyncio]==2.1.10
+asyncpg==0.32.0
+alembic==1.20.1
+psycopg2-binary==2.9.13
+PyJWT[crypto]==2.15.1
+cryptography==51.0.1
+httpx==0.29.0
+tenacity==9.2.1
+python-json-logger==4.2.0
+PyYAML==6.0.5
+jsonschema==4.26.0
+opentelemetry-api==1.46.1
+opentelemetry-sdk==1.46.1
+opentelemetry-exporter-otlp==1.46.1
+opentelemetry-instrumentation-fastapi==0.67b1
+opentelemetry-instrumentation-httpx==0.67b1
+opentelemetry-instrumentation-sqlalchemy==0.67b1
+azure-monitor-opentelemetry==1.8.2
+azure-servicebus==7.15.0
+azure-identity==1.27.1

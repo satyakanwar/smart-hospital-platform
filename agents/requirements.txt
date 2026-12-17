@@ -1,0 +1,11 @@
+# Pinned dependencies shared by the agent images (orchestrator, agent host, MCP tools)
+langgraph==1.3.4
+langgraph-checkpoint-postgres==3.3.0
+psycopg[binary]==3.3.10
+psycopg-pool==3.3.4
+langchain-core==1.9.5
+langchain-openai==1.8.10
+mcp==2.3.0
+azure-search-documents==12.1.0
+pypdf==7.4.0
+python-multipart==0.0.35

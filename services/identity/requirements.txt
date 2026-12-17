@@ -1,0 +1,2 @@
+# Service-specific pinned dependencies (sh-common's pins are in common/requirements.lock)
+argon2-cffi==25.1.0

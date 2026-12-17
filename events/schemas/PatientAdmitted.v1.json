@@ -1,0 +1,161 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "PatientAdmitted.v1.json",
+  "title": "PatientAdmitted",
+  "description": "Patient admitted to a bed",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "event_id",
+    "event_type",
+    "event_version",
+    "occurred_at",
+    "producer",
+    "correlation_id",
+    "data"
+  ],
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "minLength": 8
+    },
+    "event_type": {
+      "const": "PatientAdmitted"
+    },
+    "event_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "occurred_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "producer": {
+      "type": "string"
+    },
+    "correlation_id": {
+      "type": "string"
+    },
+    "traceparent": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "patient_ref": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^p_[0-9a-f]{12}$"
+    },
+    "data": {
+      "type": "object",
+      "required": [
+        "admission_id",
+        "patient_id",
+        "bed_id",
+        "ward_code",
+        "admitted_at"
+      ],
+      "properties": {
+        "admission_id": {
+          "type": "string"
+        },
+        "patient_id": {
+          "type": "string"
+        },
+        "bed_id": {
+          "type": "string"
+        },
+        "ward_code": {
+          "type": "string"
+        },
+        "admitted_at": {
+          "type": "string"
+        },
+        "ward_type": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "attending_doctor_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "not": {
+        "anyOf": [
+          {
+            "required": [
+              "first_name"
+            ]
+          },
+          {
+            "required": [
+              "last_name"
+            ]
+          },
+          {
+            "required": [
+              "name"
+            ]
+          },
+          {
+            "required": [
+              "phone"
+            ]
+          },
+          {
+            "required": [
+              "email"
+            ]
+          },
+          {
+            "required": [
+              "address"
+            ]
+          },
+          {
+            "required": [
+              "date_of_birth"
+            ]
+          },
+          {
+            "required": [
+              "content"
+            ]
+          },
+          {
+            "required": [
+              "note"
+            ]
+          },
+          {
+            "required": [
+              "notes"
+            ]
+          },
+          {
+            "required": [
+              "value"
+            ]
+          },
+          {
+            "required": [
+              "chief_complaint"
+            ]
+          },
+          {
+            "required": [
+              "insurance_number"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

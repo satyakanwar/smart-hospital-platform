@@ -1,0 +1,16 @@
+{"text": "I need to see a skin specialist", "role": "patient", "agent": "concierge", "intent": "book"}
+{"text": "please cancel my appointment tomorrow", "role": "patient", "agent": "concierge", "intent": "cancel"}
+{"text": "can I reschedule my visit to next week", "role": "patient", "agent": "concierge", "intent": "reschedule"}
+{"text": "when is my next appointment", "role": "patient", "agent": "concierge", "intent": "list_appointments"}
+{"text": "what are the visiting hours", "role": "patient", "agent": "concierge", "intent": "faq"}
+{"text": "I have had a fever and cough for two days", "role": "patient", "agent": "triage", "intent": "triage"}
+{"text": "my ankle is swollen after a fall", "role": "patient", "agent": "triage", "intent": "triage"}
+{"text": "why is my bill so high", "role": "patient", "agent": "billing_insurance", "intent": "explain_invoice"}
+{"text": "explain invoice 3f2a1c9e-1111-4c2b-9a77-0a1b2c3d4e5f", "role": "patient", "agent": "billing_insurance", "intent": "explain_invoice"}
+{"text": "pre-check the claim for 3f2a1c9e-1111-4c2b-9a77-0a1b2c3d4e5f", "role": "billing_officer", "agent": "billing_insurance", "intent": "claim_precheck"}
+{"text": "check interactions on prescription 7b1d2e3f-2222-4c2b-9a77-0a1b2c3d4e5f", "role": "pharmacist", "agent": "pharmacy_safety", "intent": "review_prescription"}
+{"text": "draft a discharge summary for 9c8b7a6d-3333-4c2b-9a77-0a1b2c3d4e5f", "role": "doctor", "agent": "clinical_docs", "intent": "summary"}
+{"text": "review lab result 1a2b3c4d-4444-4c2b-9a77-0a1b2c3d4e5f", "role": "doctor", "agent": "lab_results", "intent": "review_result"}
+{"text": "give me today's operations brief", "role": "admin", "agent": "operations", "intent": "daily_brief"}
+{"text": "what is the bed occupancy right now", "role": "admin", "agent": "operations", "intent": "daily_brief"}
+{"text": "book a cardiologist for my father", "role": "receptionist", "agent": "concierge", "intent": "book"}

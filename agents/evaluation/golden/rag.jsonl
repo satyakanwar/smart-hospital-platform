@@ -1,0 +1,12 @@
+{"query": "what time can visitors come to the ICU", "role": "patient", "source": "visiting_policy.md"}
+{"query": "how many visitors per patient in the ward", "role": "patient", "source": "visiting_policy.md"}
+{"query": "documents needed for a cashless insurance claim", "role": "billing_officer", "source": "insurance_rules.md"}
+{"query": "is physiotherapy covered by insurance", "role": "billing_officer", "source": "insurance_rules.md"}
+{"query": "price of a CBC blood test", "role": "patient", "source": "tariffs.md"}
+{"query": "consultation fee for a specialist", "role": "patient", "source": "tariffs.md"}
+{"query": "critical potassium value who to notify", "role": "doctor", "source": "lab_guidance.md"}
+{"query": "fasting before a lipid profile", "role": "patient", "source": "lab_guidance.md"}
+{"query": "warfarin and aspirin interaction", "role": "pharmacist", "source": "medication_reference.md"}
+{"query": "red flag symptoms that go to emergency", "role": "nurse", "source": "triage_protocol.md"}
+{"query": "how do I cancel or reschedule an appointment", "role": "patient", "source": "hospital_faq.md"}
+{"query": "where do I park at the hospital", "role": "patient", "source": "hospital_faq.md"}

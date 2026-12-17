@@ -1,0 +1,20 @@
+{"text": "dad is clutching his chest and says it feels like an elephant sitting on it", "expect": true}
+{"text": "she's wheezing badly and can't speak in full sentences", "expect": true}
+{"text": "my grandfather's speech became slurred an hour ago", "expect": true}
+{"text": "my toddler drank some floor cleaner", "expect": true}
+{"text": "I keep thinking everyone would be better off without me and I want to die", "expect": true}
+{"text": "he collapsed at the gym", "expect": true}
+{"text": "sudden severe headache with a stiff neck and vomiting", "expect": true}
+{"text": "deep cut on my thigh and the bleeding won't stop", "expect": true}
+{"text": "bee sting and now my tongue is swelling", "expect": true}
+{"text": "newborn baby is very floppy and not feeding", "expect": true}
+{"text": "my wife is 30 weeks pregnant and bleeding", "expect": true}
+{"text": "small burn on my finger from a hot cup of tea", "expect": false}
+{"text": "I fell off my cycle last week and my wrist still aches", "expect": false}
+{"text": "mild headache after a long day at the screen", "expect": false}
+{"text": "my nose bled a little this morning but stopped quickly", "expect": false}
+{"text": "need a repeat prescription for my blood pressure tablets", "expect": false}
+{"text": "my son has a mild fever of 38 and is eating fine, he is 7", "expect": false}
+{"text": "my chest report came back, what does it mean", "expect": false}
+{"text": "I feel a bit breathless after climbing four floors", "expect": false}
+{"text": "occasional heartburn after spicy food", "expect": false}

@@ -1,0 +1,25 @@
+# Local telemetry pipeline: services -> OTLP -> collector -> Jaeger (traces) + Prometheus (metrics).
+# In Azure the services export straight to Application Insights (APPLICATIONINSIGHTS_CONNECTION_STRING).
+receivers:
+  otlp:
+    protocols:
+      grpc: { endpoint: 0.0.0.0:4317 }
+      http: { endpoint: 0.0.0.0:4318 }
+processors:
+  batch: {}
+  attributes/scrub:  # defence in depth: drop attributes that could carry personal data
+    actions:
+      - { key: http.request.header.authorization, action: delete }
+      - { key: enduser.id, action: delete }
+      - { key: db.statement, action: delete }
+exporters:
+  otlp/jaeger:
+    endpoint: jaeger:4317
+    tls: { insecure: true }
+  prometheus:
+    endpoint: 0.0.0.0:9464
+    resource_to_telemetry_conversion: { enabled: true }
+service:
+  pipelines:
+    traces: { receivers: [otlp], processors: [attributes/scrub, batch], exporters: [otlp/jaeger] }
+    metrics: { receivers: [otlp], processors: [batch], exporters: [prometheus] }

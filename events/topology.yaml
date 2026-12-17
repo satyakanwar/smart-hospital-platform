@@ -1,0 +1,66 @@
+# Service Bus topology: one topic per producing domain, one subscription per consuming service.
+# Used by the local PostgreSQL broker at runtime and by infra/scripts/gen_servicebus_topology.py
+# to generate the Bicep parameters for Azure Service Bus (SQL filters on event_type).
+topics:
+  patient-events:
+    producer: patient-service
+    events: [PatientRegistered, PatientUpdated]
+  staff-events:
+    producer: staff-service
+    events: [SlotsPublished, SlotBlocked]
+  appointment-events:
+    producer: appointment-service
+    events: [AppointmentBooked, AppointmentRescheduled, AppointmentCancelled, PatientCheckedIn, AppointmentNoShow]
+  emr-events:
+    producer: emr-service
+    events: [LabOrdered, PrescriptionIssued, EncounterClosed]
+  lab-events:
+    producer: lab-service
+    events: [LabResultReady, CriticalLabValueDetected, CriticalLabValueAcknowledged]
+  pharmacy-events:
+    producer: pharmacy-service
+    events: [MedicationDispensed, StockBelowReorderLevel]
+  billing-events:
+    producer: billing-service
+    events: [InvoiceGenerated, PaymentReceived, ClaimPrechecked]
+  bed-events:
+    producer: bed-service
+    events: [PatientAdmitted, PatientTransferred, PatientDischarged]
+  notification-events:
+    producer: notification-service
+    events: [NotificationSent, NotificationFailed]
+  agent-events:
+    producer: agent-platform
+    events: [ApprovalRequested, ApprovalDecided]
+
+subscriptions:
+  staff-service:
+    appointment-events: [AppointmentBooked, AppointmentRescheduled, AppointmentCancelled]
+  appointment-service:
+    staff-events: [SlotBlocked]
+  emr-service:
+    patient-events: [PatientRegistered]
+    appointment-events: [PatientCheckedIn]
+    lab-events: [LabResultReady, CriticalLabValueDetected]
+    pharmacy-events: [MedicationDispensed]
+    bed-events: [PatientAdmitted, PatientDischarged]
+  lab-service:
+    emr-events: [LabOrdered]
+  pharmacy-service:
+    emr-events: [PrescriptionIssued]
+  billing-service:
+    patient-events: [PatientRegistered]
+    emr-events: [EncounterClosed]
+    lab-events: [LabResultReady]
+    pharmacy-events: [MedicationDispensed]
+    bed-events: [PatientAdmitted, PatientDischarged]
+  notification-service:
+    appointment-events: [AppointmentBooked, AppointmentRescheduled, AppointmentCancelled]
+    lab-events: [LabResultReady, CriticalLabValueDetected]
+    pharmacy-events: [StockBelowReorderLevel]
+    billing-events: [InvoiceGenerated]
+    bed-events: [PatientDischarged]
+    agent-events: [ApprovalRequested]
+  agent-platform:
+    lab-events: [CriticalLabValueDetected]
+    emr-events: [PrescriptionIssued]

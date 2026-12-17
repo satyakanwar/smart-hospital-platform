@@ -1,0 +1,34 @@
+# Infrastructure pull requests: compile, lint and what-if against the dev resource group.
+name: infra
+on:
+  pull_request:
+    paths: [ "infra/**", "monitoring/**", "events/topology.yaml" ]
+permissions: { id-token: write, contents: read, pull-requests: write }
+jobs:
+  what-if:
+    runs-on: ubuntu-latest
+    environment: dev
+    env:
+      ALERT_EMAIL: ${{ vars.ALERT_EMAIL }}
+      APIM_PUBLISHER_EMAIL: ${{ vars.APIM_PUBLISHER_EMAIL }}
+      POSTGRES_ADMIN_PASSWORD: ${{ secrets.POSTGRES_ADMIN_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: az bicep install && az bicep lint --file infra/bicep/main.bicep
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: What-if
+        run: |
+          az deployment group what-if -g "${{ vars.AZURE_RG }}" -f infra/bicep/main.bicep \
+            -p infra/bicep/parameters/dev.bicepparam --result-format ResourceIdOnly --no-pretty-print > whatif.json
+          python - <<'PY' > whatif.md
+          import json; d = json.load(open("whatif.json"))
+          print("### Bicep what-if\n\n| change | resource |\n|---|---|")
+          for c in d.get("changes", []):
+              print(f"| {c['changeType']} | `{c['resourceId'].split('/providers/')[-1]}` |")
+          PY
+      - uses: marocchino/sticky-pull-request-comment@v2
+        with: { path: whatif.md }

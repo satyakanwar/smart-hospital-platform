@@ -1,0 +1,34 @@
+# Overlay: use the Azure Service Bus emulator (same SDK as production) instead of the PostgreSQL broker.
+#   docker compose -f docker-compose.yml -f docker-compose.servicebus.yml up --build
+# Regenerate the emulator config after changing events/topology.yaml:
+#   python infra/scripts/gen_servicebus_emulator_config.py
+x-sb-env: &sb-env
+  MESSAGING_BACKEND: servicebus
+  SERVICEBUS_CONNECTION_STRING: "Endpoint=sb://servicebus-emulator;SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=SAS_KEY_VALUE;UseDevelopmentEmulator=true;"
+
+services:
+  sqledge:
+    image: mcr.microsoft.com/azure-sql-edge:latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${SQL_PASSWORD:-Local-Only-Password-1}
+    networks: [backend]
+  servicebus-emulator:
+    image: mcr.microsoft.com/azure-messaging/servicebus-emulator:latest
+    volumes: [./infra/docker/servicebus-emulator-config.json:/ServiceBus_Emulator/ConfigFiles/Config.json:ro]
+    environment:
+      SQL_SERVER: sqledge
+      MSSQL_SA_PASSWORD: ${SQL_PASSWORD:-Local-Only-Password-1}
+      ACCEPT_EULA: "Y"
+    depends_on: [sqledge]
+    networks: [backend]
+  patient: { environment: *sb-env }
+  staff: { environment: *sb-env }
+  appointment: { environment: *sb-env }
+  emr: { environment: *sb-env }
+  lab: { environment: *sb-env }
+  pharmacy: { environment: *sb-env }
+  billing: { environment: *sb-env }
+  bed: { environment: *sb-env }
+  notification: { environment: *sb-env }
+  orchestrator: { environment: *sb-env }

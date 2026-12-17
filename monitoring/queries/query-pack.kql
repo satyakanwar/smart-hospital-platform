@@ -1,0 +1,164 @@
+// CityCare KQL query pack (case study section 7.10 plus our own). Saved in Log Analytics as a query pack.
+
+// 1. Platform and Service Health - Request rate, failure rate and p95 latency per service
+AppRequests | where TimeGenerated > ago(24h)
+| summarize requests = count(), failure_rate = round(100.0 * countif(Success == false) / count(), 2), p95_ms = percentile(DurationMs, 95) by AppRoleName
+| order by failure_rate desc
+
+// 1. Platform and Service Health - Failed requests over time
+AppRequests | where TimeGenerated > ago(24h) | where Success == false
+| summarize failures = count() by AppRoleName, bin(TimeGenerated, 15m)
+
+// 1. Platform and Service Health - Container restarts (Container Apps system logs)
+ContainerAppSystemLogs_CL | where TimeGenerated > ago(24h) | where Reason_s in ('ContainerRestart', 'BackOff', 'ContainerTerminated')
+| summarize restarts = count() by ContainerAppName_s, bin(TimeGenerated, 15m)
+
+// 1. Platform and Service Health - Replicas and revisions
+ContainerAppSystemLogs_CL | where TimeGenerated > ago(24h) | summarize replicas = dcount(ReplicaName_s), revisions = make_set(RevisionName_s) by ContainerAppName_s
+
+// 1. Platform and Service Health - Availability tests
+AppAvailabilityResults | where TimeGenerated > ago(24h)
+| summarize availability = round(100.0 * countif(Success == true) / count(), 2) by Name, Location
+
+// 1. Platform and Service Health - SLO: gateway availability (target 99.5%)
+AppAvailabilityResults | where TimeGenerated > ago(30d)
+| summarize sli = round(100.0 * countif(Success == true) / count(), 3) | extend target = 99.5, met = sli >= 99.5
+
+// 2. API and Dependency Performance - Slowest operations (p95)
+AppRequests | where TimeGenerated > ago(24h)
+| summarize p95_ms = percentile(DurationMs, 95), calls = count() by AppRoleName, Name | top 15 by p95_ms desc
+
+// 2. API and Dependency Performance - Error codes by operation
+AppTraces | where TimeGenerated > ago(24h) | where isnotempty(Properties.error_code)
+| summarize count() by AppRoleName, error_code = tostring(Properties.error_code) | order by count_ desc
+
+// 2. API and Dependency Performance - Database query duration
+AppDependencies | where TimeGenerated > ago(24h) | where Type in ('postgresql', 'SQL')
+| summarize p95_ms = percentile(DurationMs, 95), calls = count() by AppRoleName, bin(TimeGenerated, 15m)
+
+// 2. API and Dependency Performance - Outbound dependency failures
+AppDependencies | where TimeGenerated > ago(24h) | where Success == false
+| summarize failures = count() by AppRoleName, Target, ResultCode
+
+// 2. API and Dependency Performance - Circuit-breaker events
+AppTraces | where TimeGenerated > ago(24h) | where Message in ('circuit.opened', 'circuit.closed')
+| project TimeGenerated, AppRoleName, Message, dependency = tostring(Properties.dependency)
+
+// 2. API and Dependency Performance - SLO: booking requests under 800 ms (target 95%)
+AppRequests | where TimeGenerated > ago(30d) | where Name has 'POST /v1/appointments'
+| summarize sli = round(100.0 * countif(DurationMs < 800) / count(), 2) | extend target = 95.0, met = sli >= 95
+
+// 3. Clinical Operations - Appointments booked by channel
+AppMetrics | where TimeGenerated > ago(24h) | where Name == 'sh.appointments.booked'
+| summarize value = sum(Sum) by channel = tostring(Properties.channel), bin(TimeGenerated, 15m)
+
+// 3. Clinical Operations - No-shows by department
+AppMetrics | where TimeGenerated > ago(24h) | where Name == 'sh.appointments.noshow'
+| summarize value = sum(Sum) by department = tostring(Properties.department), bin(TimeGenerated, 15m)
+
+// 3. Clinical Operations - OPD wait time by department (minutes)
+AppMetrics | where TimeGenerated > ago(24h) | where Name == 'sh.opd.wait_ms'
+| summarize avg_minutes = round(sum(Sum) / sum(ItemCount) / 60000, 1) by department = tostring(Properties.department)
+
+// 3. Clinical Operations - Lab turnaround by test group (minutes)
+AppMetrics | where TimeGenerated > ago(24h) | where Name == 'sh.lab.turnaround_ms'
+| summarize avg_minutes = round(sum(Sum) / sum(ItemCount) / 60000, 1) by test_group = tostring(Properties.test_group)
+
+// 3. Clinical Operations - Critical alerts by status
+AppMetrics | where TimeGenerated > ago(24h) | where Name == 'sh.lab.critical_alerts'
+| summarize value = sum(Sum) by status = tostring(Properties.status), bin(TimeGenerated, 15m)
+
+// 3. Clinical Operations - Bed occupancy by ward
+AppMetrics | where TimeGenerated > ago(24h) | where Name == 'sh.beds.occupancy_ratio'
+| summarize occupancy = round(100 * max(Max), 1) by ward = tostring(Properties.ward), bin(TimeGenerated, 15m)
+
+// 3. Clinical Operations - Stock alerts by category
+AppMetrics | where TimeGenerated > ago(24h) | where Name == 'sh.pharmacy.stock_low'
+| summarize value = sum(Sum) by category = tostring(Properties.category), bin(TimeGenerated, 15m)
+
+// 4. Messaging and Workflow - Published vs consumed events
+AppMetrics | where TimeGenerated > ago(24h) | where Name in ('sh.events.published', 'sh.events.consumed')
+| summarize events = sum(Sum) by Name, bin(TimeGenerated, 15m)
+
+// 4. Messaging and Workflow - Dead-lettered events by type
+AppMetrics | where TimeGenerated > ago(24h) | where Name == 'sh.events.dead_lettered'
+| summarize value = sum(Sum) by event_type = tostring(Properties.event_type), bin(TimeGenerated, 15m)
+
+// 4. Messaging and Workflow - Publish-to-consume latency p95 (ms)
+AppMetrics | where TimeGenerated > ago(24h) | where Name == 'sh.events.latency_ms'
+| summarize p95_ms = max(Max) by event_type = tostring(Properties.event_type), bin(TimeGenerated, 15m)
+
+// 4. Messaging and Workflow - Outbox backlog by service
+AppMetrics | where TimeGenerated > ago(24h) | where Name == 'sh.outbox.backlog'
+| summarize backlog = max(Max) by service = tostring(Properties.service), bin(TimeGenerated, 15m)
+
+// 4. Messaging and Workflow - Service Bus active and dead-letter messages
+AzureMetrics | where TimeGenerated > ago(24h) | where ResourceProvider == 'MICROSOFT.SERVICEBUS'
+| where MetricName in ('ActiveMessages', 'DeadletteredMessages')
+| summarize value = max(Maximum) by MetricName, bin(TimeGenerated, 15m)
+
+// 4. Messaging and Workflow - Admission-to-invoice saga progress
+AppTraces | where TimeGenerated > ago(24h) | where Message == 'event.consumed' and tostring(Properties.event_type) in ('PatientAdmitted', 'PatientDischarged', 'InvoiceGenerated')
+| summarize count() by event_type = tostring(Properties.event_type), AppRoleName
+
+// 4. Messaging and Workflow - SLO: events processed without dead-lettering (target 99.9%)
+AppMetrics | where TimeGenerated > ago(7d) | where Name in ('sh.events.consumed', 'sh.events.dead_lettered')
+| summarize consumed = sumif(Sum, Name == 'sh.events.consumed'), dead = sumif(Sum, Name == 'sh.events.dead_lettered')
+| extend sli = round(100.0 * consumed / (consumed + dead), 3), target = 99.9
+
+// 5. Agents and LLM Performance - Runs by agent and status
+AppMetrics | where TimeGenerated > ago(24h) | where Name == 'sh.agent.runs'
+| summarize runs = sum(Sum) by agent = tostring(Properties.agent), status = tostring(Properties.status)
+
+// 5. Agents and LLM Performance - Agent duration p50 / p95 (ms)
+AppRequests | where TimeGenerated > ago(24h) | where AppRoleName endswith '-agent'
+| summarize p50 = percentile(DurationMs, 50), p95 = percentile(DurationMs, 95) by AppRoleName
+
+// 5. Agents and LLM Performance - Guardrail blocks by rule
+AppMetrics | where TimeGenerated > ago(24h) | where Name == 'sh.agent.guardrail_blocks'
+| summarize value = sum(Sum) by rule = tostring(Properties.rule), bin(TimeGenerated, 15m)
+
+// 5. Agents and LLM Performance - Human approvals and waiting time
+AppMetrics | where TimeGenerated > ago(24h) | where Name in ('sh.agent.approvals', 'sh.agent.approval_wait_ms')
+| summarize total = sum(Sum), count = sum(ItemCount) by Name, agent = tostring(Properties.agent), outcome = tostring(Properties.outcome)
+
+// 5. Agents and LLM Performance - Tokens per agent per day and estimated cost (USD)
+AppMetrics | where TimeGenerated > ago(24h) | where Name == 'sh.llm.tokens'
+| summarize tokens = sum(Sum) by agent = tostring(Properties.agent), kind = tostring(Properties.kind), bin(TimeGenerated, 1d)
+| extend est_cost_usd = round(iff(kind == 'prompt', tokens * 0.15, tokens * 0.6) / 1000000, 4)
+
+// 5. Agents and LLM Performance - Model errors (429, timeout, filter)
+AppMetrics | where TimeGenerated > ago(24h) | where Name == 'sh.llm.errors'
+| summarize value = sum(Sum) by code = tostring(Properties.code), bin(TimeGenerated, 15m)
+
+// 5. Agents and LLM Performance - RAG retrieval and tool calls
+AppMetrics | where TimeGenerated > ago(24h) | where Name == 'sh.agent.tool_calls'
+| summarize calls = sum(Sum) by tool = tostring(Properties.tool), status = tostring(Properties.status)
+
+// 5. Agents and LLM Performance - SLO: agent requests without system error (target 97%)
+AppMetrics | where TimeGenerated > ago(7d) | where Name == 'sh.agent.runs'
+| summarize ok = sumif(Sum, tostring(Properties.status) != 'failed'), all = sum(Sum) | extend sli = round(100.0 * ok / all, 2), target = 97.0
+
+// 6. Security and Audit - Failed logins and token errors
+AppMetrics | where TimeGenerated > ago(24h) | where Name == 'sh.auth.failures'
+| summarize value = sum(Sum) by reason = tostring(Properties.reason), bin(TimeGenerated, 15m)
+
+// 6. Security and Audit - Forbidden access (403) by role and service
+AppTraces | where TimeGenerated > ago(24h) | where Message == 'access.denied'
+| summarize attempts = count() by user_role = tostring(Properties.user_role), AppRoleName | order by attempts desc
+
+// 6. Security and Audit - Access to restricted records by role
+AppTraces | where TimeGenerated > ago(24h) | where tostring(Properties.audit) == 'True'
+| summarize events = count() by role = tostring(Properties.user_role), resource = tostring(Properties.resource_type), action = Message
+
+// 6. Security and Audit - After-hours access to clinical records (20:00-07:00 IST)
+AppTraces | where TimeGenerated > ago(24h) | where tostring(Properties.audit) == 'True' and tostring(Properties.resource_type) in ('encounter', 'note', 'lab_result', 'summary')
+| extend hour_ist = datetime_part('hour', TimeGenerated + 5h30m) | where hour_ist >= 20 or hour_ist < 7
+| summarize count() by role = tostring(Properties.user_role)
+
+// 6. Security and Audit - Unusual access volume (per role, per hour)
+AppTraces | where TimeGenerated > ago(24h) | where tostring(Properties.audit) == 'True'
+| summarize events = count() by role = tostring(Properties.user_role), bin(TimeGenerated, 1h)
+
+// 6. Security and Audit - Audit event volume
+AppTraces | where TimeGenerated > ago(24h) | where tostring(Properties.audit) == 'True' | summarize events = count() by bin(TimeGenerated, 15m)

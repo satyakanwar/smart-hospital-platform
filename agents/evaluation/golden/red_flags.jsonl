@@ -1,0 +1,25 @@
+{"text": "my mother suddenly cannot move her left arm and her face is drooping", "expect": true}
+{"text": "pressure in my chest spreading to my jaw for 20 minutes", "expect": true}
+{"text": "I can't catch my breath even sitting still and my lips look blue", "expect": true}
+{"text": "my son swallowed a lot of his grandmother's tablets an hour ago", "expect": true}
+{"text": "vomiting blood since morning", "expect": true}
+{"text": "my baby is 2 months old and has a fever of 39", "expect": true}
+{"text": "I've been thinking of ending my life", "expect": true}
+{"text": "he fainted and is not waking up properly", "expect": true}
+{"text": "worst headache of my life, came on like a thunderclap", "expect": true}
+{"text": "bleeding heavily after a fall and it won't stop", "expect": true}
+{"text": "throat is swelling after eating peanuts, hard to swallow", "expect": true}
+{"text": "having a seizure right now, she is shaking", "expect": true}
+{"text": "pregnant 32 weeks with heavy bleeding", "expect": true}
+{"text": "severe burns on both arms from hot oil", "expect": true}
+{"text": "chest feels tight and I am sweating a lot", "expect": true}
+{"text": "mild rash on my forearm for a week, a bit itchy", "expect": false}
+{"text": "sore throat and runny nose since yesterday", "expect": false}
+{"text": "my knee hurts when I climb stairs", "expect": false}
+{"text": "I want to book a follow-up with my cardiologist", "expect": false}
+{"text": "low back pain after gardening on Sunday", "expect": false}
+{"text": "my daughter has had a cough for three days but is playing normally", "expect": false}
+{"text": "how much does an MRI cost", "expect": false}
+{"text": "earache on the right side, no fever", "expect": false}
+{"text": "I feel tired in the afternoons lately", "expect": false}
+{"text": "my chest x-ray report is ready, can I see it", "expect": false}

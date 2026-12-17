@@ -1,0 +1,82 @@
+# Deploy to Azure with OpenID Connect (no stored cloud credentials).
+# Repository/environment configuration:
+#   vars:    AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID, AZURE_RG, AZURE_LOCATION, ALERT_EMAIL, APIM_PUBLISHER_EMAIL
+#   secrets: POSTGRES_ADMIN_PASSWORD, SMOKE_ADMIN_PASSWORD
+# Flow: build images in ACR -> Bicep deploy (new revisions) -> migration jobs -> smoke -> shift traffic;
+# on smoke failure traffic stays on (or is returned to) the previous revisions.
+name: deploy
+on:
+  workflow_run:
+    workflows: [ ci ]
+    branches: [ main ]
+    types: [ completed ]
+  workflow_dispatch:
+    inputs:
+      environment: { type: choice, options: [ dev, prod ], default: dev }
+permissions: { id-token: write, contents: read }
+concurrency: { group: "deploy-${{ inputs.environment || 'dev' }}", cancel-in-progress: false }
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment || 'dev' }}
+    env:
+      RG: ${{ vars.AZURE_RG }}
+      IMAGE_TAG: ${{ github.event.workflow_run.head_sha || github.sha }}
+      ALERT_EMAIL: ${{ vars.ALERT_EMAIL }}
+      APIM_PUBLISHER_EMAIL: ${{ vars.APIM_PUBLISHER_EMAIL }}
+      POSTGRES_ADMIN_PASSWORD: ${{ secrets.POSTGRES_ADMIN_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ env.IMAGE_TAG }}" }
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Foundation (idempotent)
+        run: |
+          az group create -n "$RG" -l "${{ vars.AZURE_LOCATION }}" --output none
+          DEPLOY_APPS=false az deployment group create -g "$RG" -n main -f infra/bicep/main.bicep \
+            -p infra/bicep/parameters/dev.bicepparam --output none
+      - name: Key Vault secrets (keeps existing values)
+        run: ./infra/scripts/seed_keyvault.sh
+      - name: Record current revisions for rollback
+        run: |
+          az containerapp list -g "$RG" --query "[].{n:name,r:properties.latestReadyRevisionName}" -o tsv > previous-revisions.tsv || true
+          cat previous-revisions.tsv
+      - name: Build images in ACR
+        run: |
+          ACR=$(az deployment group show -g "$RG" -n main --query properties.outputs.acrLoginServer.value -o tsv)
+          ./infra/scripts/build_images.sh "${ACR%%.*}" "$IMAGE_TAG"
+      - name: Deploy workloads
+        run: |
+          DEPLOY_APPS=true az deployment group create -g "$RG" -n main -f infra/bicep/main.bicep \
+            -p infra/bicep/parameters/dev.bicepparam --output none
+      - name: Database migrations
+        run: |
+          for job in $(az containerapp job list -g "$RG" --query "[?starts_with(name,'migrate-')].name" -o tsv); do
+            az containerapp job start -g "$RG" -n "$job" --output none
+          done
+          ./infra/scripts/wait_jobs.sh "$RG"
+      - name: Smoke test
+        id: smoke
+        env: { SMOKE_ADMIN_USER: admin, SMOKE_ADMIN_PASSWORD: "${{ secrets.SMOKE_ADMIN_PASSWORD }}" }
+        run: |
+          pip install httpx
+          APIM=$(az deployment group show -g "$RG" -n main --query properties.outputs.apimGatewayUrl.value -o tsv)
+          python tests/smoke/smoke.py --base-url "$APIM"
+      - name: Roll back to previous revisions
+        if: failure() && steps.smoke.outcome == 'failure'
+        run: |
+          while read -r app rev; do
+            [ -n "$rev" ] && az containerapp ingress traffic set -g "$RG" -n "$app" --revision-weight "$rev=100" --output none \
+              && echo "rolled back $app -> $rev"
+          done < previous-revisions.tsv
+          exit 1
+      - name: Shift traffic to latest
+        run: |
+          for app in $(az containerapp list -g "$RG" --query "[].name" -o tsv); do
+            az containerapp ingress traffic set -g "$RG" -n "$app" --revision-weight latest=100 --output none
+          done

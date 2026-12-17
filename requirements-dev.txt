@@ -1,0 +1,15 @@
+# Everything needed to run the platform without Docker (scripts/dev.py) and every test suite.
+#   python -m venv .venv && .venv\Scripts\activate      (Windows)   |   source .venv/bin/activate   (Linux/macOS)
+#   pip install -r requirements-dev.txt
+-r common/requirements.lock
+-e ./common
+-r agents/requirements.txt
+-r services/billing/requirements.txt
+-r services/patient/requirements.txt
+-r services/identity/requirements.txt
+playwright==1.66.0
+psycopg2-binary==2.9.13
+pytest==9.2.0
+pytest-asyncio==1.5.0
+ruff==0.8.4
+Faker==40.69.0

@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import os
 import time
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import httpx
@@ -114,10 +114,18 @@ def register_patient(reception: Client, tag: str, **extra) -> dict:
 
 
 def next_slot(client: Client, department: str, today: bool = False, offset: int = 0) -> dict:
+    """First free slot in the department. When the client is a patient, slots at a time the patient is already
+    booked are skipped, so manual demo bookings on the same accounts do not make the tests fail."""
+    busy: set[str] = set()
+    if client.user.get("role") == "patient":
+        mine = client.get("/appointment/v1/appointments", params={"upcoming": True, "status": "booked,checked_in",
+                                                                  "limit": 200})
+        busy = {datetime.fromisoformat(a["start_at"].replace("Z", "+00:00")) for a in mine["items"]}
     when = date.today() if today else date.today() + timedelta(days=1)
     for d in range(0, 7):
         slots = client.get("/staff/v1/slots", params={"department": department,
                                                        "date": (when + timedelta(days=d)).isoformat()})
+        slots = [s for s in slots if datetime.fromisoformat(s["start_at"].replace("Z", "+00:00")) not in busy]
         if len(slots) > offset:
             return slots[offset]
     raise AssertionError("no free slots")

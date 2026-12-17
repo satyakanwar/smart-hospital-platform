@@ -4,7 +4,8 @@ param prefix string
 param appInsightsId string
 param workspaceId string
 param actionGroupId string
-param serviceBusId string
+@description('Empty when Service Bus is not deployed')
+param serviceBusId string = ''
 param postgresId string
 param openAiId string
 @description('Public health URL probed by the availability test; empty skips the test.')
@@ -69,7 +70,7 @@ resource scheduled 'Microsoft.Insights/scheduledQueryRules@2023-03-15-preview' =
 }]
 
 // --- platform metric alerts ----------------------------------------------------------------------
-resource sbDeadLetters 'Microsoft.Insights/metricAlerts@2018-03-01' = {
+resource sbDeadLetters 'Microsoft.Insights/metricAlerts@2018-03-01' = if (!empty(serviceBusId)) {
   name: 'ma-${prefix}-servicebus-deadletters'
   location: 'global'
   properties: {

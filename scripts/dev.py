@@ -156,6 +156,16 @@ def stop(name: str) -> None:
     (RUN / "pids.json").write_text(json.dumps(pids))
 
 
+def _answers(port: int) -> bool:
+    """True if something already serves on the port (a component from an earlier `up`). After a reboot the
+    old pids.json entries are stale, so the port, not the pid file, decides whether to start a component."""
+    try:
+        httpx.get(f"http://127.0.0.1:{port}/health", timeout=1)
+        return True
+    except httpx.HTTPError:
+        return False
+
+
 def _pids() -> dict:
     p = RUN / "pids.json"
     return json.loads(p.read_text()) if p.exists() else {}
@@ -183,10 +193,11 @@ def main() -> None:
         local_secrets()
         create_databases()
         migrate()
-        start("identity")
-        time.sleep(3)  # other services fetch the identity JWKS
-        for name, *_ in all_components():
-            if name != "identity" and name not in _pids():
+        if not _answers(8001):
+            start("identity")
+            time.sleep(3)  # other services fetch the identity JWKS
+        for name, _, port, _, _ in all_components():
+            if name != "identity" and not _answers(port):
                 start(name)
         ok = status(wait=60)
         print("platform ready" if ok else "some components are not ready; see .run/logs/")

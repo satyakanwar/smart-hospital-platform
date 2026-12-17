@@ -202,7 +202,7 @@ class AzureSearch(Retriever):
         from azure.identity import DefaultAzureCredential
         from azure.search.documents import SearchClient
 
-        self.client = SearchClient(settings.search_endpoint, settings.search_index, DefaultAzureCredential())
+        self.client = SearchClient(settings.search_endpoint, settings.search_index, _search_credential())
         self.emb = embedder()
 
     def search(self, query: str, role: str, k: int = 4, doc_type: str | None = None) -> list[dict]:
@@ -241,6 +241,7 @@ def ingest_directory(directory: Path | None = None, embed: bool = True) -> dict:
         for c, v in zip(chunks, vectors):
             c.embedding = v
     if settings.rag_backend == "azure":
+        ensure_search_index(len(chunks[0].embedding) if chunks and chunks[0].embedding else None)
         push_to_azure_search(chunks)
     else:
         local_index_path().write_text(json.dumps([asdict(c) for c in chunks]))
@@ -250,11 +251,54 @@ def ingest_directory(directory: Path | None = None, embed: bool = True) -> dict:
             "embedded": emb is not None}
 
 
+def _search_credential():
+    """API key when configured (e.g. a VM without managed identity), otherwise Entra ID / managed identity."""
+    if settings.search_api_key:
+        from azure.core.credentials import AzureKeyCredential
+
+        return AzureKeyCredential(settings.search_api_key)
+    from azure.identity import DefaultAzureCredential
+
+    return DefaultAzureCredential()
+
+
+def ensure_search_index(dimensions: int | None) -> None:
+    """Create or update the knowledge index. The vector field is sized to the embedding model in use, so the
+    deployment can switch between text-embedding-3-small/large or ada-002 without code changes."""
+    from azure.identity import DefaultAzureCredential
+    from azure.search.documents.indexes import SearchIndexClient
+    from azure.search.documents.indexes.models import (HnswAlgorithmConfiguration, SearchableField, SearchField,
+                                                       SearchFieldDataType, SearchIndex, SimpleField,
+                                                       VectorSearch, VectorSearchProfile)
+
+    fields = [
+        SimpleField(name="id", type=SearchFieldDataType.String, key=True),
+        SimpleField(name="doc_id", type=SearchFieldDataType.String, filterable=True),
+        SearchableField(name="title", type=SearchFieldDataType.String),
+        SearchableField(name="section", type=SearchFieldDataType.String),
+        SearchableField(name="text", type=SearchFieldDataType.String),
+        SimpleField(name="audience", type=SearchFieldDataType.String, filterable=True),
+        SimpleField(name="doc_type", type=SearchFieldDataType.String, filterable=True),
+        SimpleField(name="source", type=SearchFieldDataType.String),
+        SimpleField(name="version", type=SearchFieldDataType.String),
+    ]
+    vector = None
+    if dimensions:
+        fields.append(SearchField(name="embedding", type=SearchFieldDataType.Collection(SearchFieldDataType.Single),
+                                  searchable=True, vector_search_dimensions=dimensions,
+                                  vector_search_profile_name="kb-vector"))
+        vector = VectorSearch(algorithms=[HnswAlgorithmConfiguration(name="kb-hnsw")],
+                              profiles=[VectorSearchProfile(name="kb-vector", algorithm_configuration_name="kb-hnsw")])
+    client = SearchIndexClient(settings.search_endpoint, _search_credential())
+    client.create_or_update_index(SearchIndex(name=settings.search_index, fields=fields, vector_search=vector))
+    log.info("rag.index_ready", extra={"index": settings.search_index, "dimensions": dimensions})
+
+
 def push_to_azure_search(chunks: list[Chunk]) -> None:
     from azure.identity import DefaultAzureCredential
     from azure.search.documents import SearchClient
 
-    client = SearchClient(settings.search_endpoint, settings.search_index, DefaultAzureCredential())
+    client = SearchClient(settings.search_endpoint, settings.search_index, _search_credential())
     client.merge_or_upload_documents([{k: v for k, v in asdict(c).items() if v is not None} for c in chunks])
 
 

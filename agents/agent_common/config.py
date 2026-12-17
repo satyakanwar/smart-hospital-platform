@@ -10,9 +10,11 @@ class AgentSettings(BaseServiceSettings):
     # LLM: "azure" (Azure OpenAI with managed identity), "ollama" (local OpenAI-compatible), "none" (rules only)
     llm_provider: str = "azure"
     aoai_endpoint: str | None = None
-    aoai_api_version: str = "2024-10-21"
+    aoai_api_version: str = "2025-04-01-preview"  # needed for gpt-5 models and reasoning_effort
     aoai_api_key: str | None = None  # local experiments only; Azure uses managed identity
-    chat_deployment: str = "gpt-4o-mini"
+    chat_deployment: str = "gpt-5-mini"
+    chat_model: str = "gpt-5-mini"  # model behind the deployment; decides which request options are valid
+    reasoning_effort: str = "minimal"
     embed_deployment: str = "text-embedding-3-small"
     ollama_base_url: str = "http://localhost:11434/v1"
     ollama_model: str = "llama3.1"
@@ -25,6 +27,7 @@ class AgentSettings(BaseServiceSettings):
     rag_backend: str = "local"  # local | azure
     search_endpoint: str | None = None
     search_index: str = "citycare-kb"
+    search_api_key: str | None = None  # optional; managed identity is used when empty
     knowledge_dir: str = str(REPO_ROOT / "data" / "knowledge")
     approval_timeout_min: int = 60
     checkpoint_ttl_hours: int = 24

@@ -12,13 +12,22 @@
 Log Analytics + workspace-based Application Insights, action group, alert rules, 6 workbooks · user-assigned
 managed identities (one per app) · Azure Container Registry · Key Vault (RBAC mode) · PostgreSQL Flexible
 Server with 11 databases · Service Bus Standard (10 topics, 22 SQL-filtered subscriptions) · Storage (invoices,
-knowledge) · Azure OpenAI (gpt-4o-mini + text-embedding-3-small) · Azure AI Search · Container Apps environment
+knowledge) · Azure OpenAI (gpt-5-mini + text-embedding-3-small, GlobalStandard) · Azure AI Search · Container Apps environment
 with 21 apps and 11 migration jobs · API Management (Developer) · monthly budget alert.
 
 Least-privilege role assignments: AcrPull for every app; Key Vault Secrets User; Service Bus Data Sender only
 for publishers and Data Receiver only for consumers; Storage Blob Data Contributor only for billing and the
 orchestrator; Cognitive Services OpenAI User and Search Index Data Reader only for agents and the orchestrator
 (Search Index Data Contributor for the orchestrator, which ingests documents).
+
+## Reduced mode (no API Management / Service Bus)
+
+If `Microsoft.ApiManagement` or `Microsoft.ServiceBus` cannot be registered on the subscription (common for lab
+accounts), set `ENABLE_APIM=false` and/or `ENABLE_SERVICEBUS=false` before deploying. The platform gateway (same
+JWT, rate-limit and size-limit policies as the APIM policy) then becomes the public API entry, and events go
+through the PostgreSQL broker in database `broker_db` on the same Flexible Server, with the same topics,
+dead-lettering and redrive. Everything else is unchanged. Switch back by registering the providers and deploying
+again with both flags `true`.
 
 ## One-time setup
 

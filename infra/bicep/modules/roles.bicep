@@ -19,6 +19,7 @@ var roles = {
   openAiUser: '5e0bd9bd-7b93-4f28-af87-19fc36ad61bd'
   searchReader: '1407120a-92aa-4202-b7e9-c0e197c71c8f'
   searchContributor: '8ebe5a00-799e-43f5-93ac-243d3dce84a7'
+  searchServiceContributor: '7ca78c08-252a-4471-8644-bb5ff32d4ba0'
 }
 
 resource acr 'Microsoft.ContainerRegistry/registries@2023-07-01' existing = { name: acrName }
@@ -38,12 +39,12 @@ resource secretsUser 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
   scope: kv
   properties: { principalId: principalId, principalType: 'ServicePrincipal', roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roles.kvSecretsUser) }
 }
-resource sender 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (sendMessages) {
+resource sender 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (sendMessages && !empty(serviceBusName)) {
   name: guid(sb.id, principalId, roles.sbSender)
   scope: sb
   properties: { principalId: principalId, principalType: 'ServicePrincipal', roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roles.sbSender) }
 }
-resource receiver 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (receiveMessages) {
+resource receiver 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (receiveMessages && !empty(serviceBusName)) {
   name: guid(sb.id, principalId, roles.sbReceiver)
   scope: sb
   properties: { principalId: principalId, principalType: 'ServicePrincipal', roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roles.sbReceiver) }
@@ -62,4 +63,10 @@ resource searchRole 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (!
   name: guid(search.id, principalId, searchWrite ? roles.searchContributor : roles.searchReader)
   scope: search
   properties: { principalId: principalId, principalType: 'ServicePrincipal', roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', searchWrite ? roles.searchContributor : roles.searchReader) }
+}
+// Creating or updating the knowledge index is a service-level operation (only the ingesting identity).
+resource searchIndexAdmin 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (!empty(searchName) && searchWrite) {
+  name: guid(search.id, principalId, roles.searchServiceContributor)
+  scope: search
+  properties: { principalId: principalId, principalType: 'ServicePrincipal', roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roles.searchServiceContributor) }
 }

@@ -1,0 +1,61 @@
+# Prometheus alert rules (same intent as infra/bicep/modules/alerts.bicep; runbook ids in docs/operations/runbook.md).
+# Firing alerts show in Prometheus (Alerts tab) and in Grafana (Alerting > Alert rules, Prometheus data source).
+groups:
+  - name: citycare-platform
+    rules:
+      - alert: TelemetryPipelineDown
+        expr: up{job="otel-collector"} == 0
+        for: 2m
+        labels: { severity: critical, runbook: RB-01 }
+        annotations: { summary: "OpenTelemetry collector is not being scraped; dashboards are blind" }
+      - alert: ServiceErrorRateHigh
+        expr: |
+          100 * sum by (service_name) (rate({__name__=~"http_server_(request_)?duration.*_count", http_status_code=~"5.."}[5m]))
+            / clamp_min(sum by (service_name) (rate({__name__=~"http_server_(request_)?duration.*_count"}[5m])), 1e-9) > 5
+        for: 5m
+        labels: { severity: high, runbook: RB-01 }
+        annotations: { summary: "{{ $labels.service_name }}: more than 5% of requests fail" }
+      - alert: BookingLatencyHigh
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate({__name__=~"http_server_(request_)?duration.*_bucket", service_name="appointment-service"}[10m]))) > 800
+        for: 10m
+        labels: { severity: medium, runbook: RB-02 }
+        annotations: { summary: "Appointment service p95 latency above 800 ms" }
+  - name: citycare-messaging
+    rules:
+      - alert: EventsDeadLettered
+        expr: sum(increase(sh_events_dead_lettered_total[15m])) > 0
+        labels: { severity: high, runbook: RB-04 }
+        annotations: { summary: "Events were dead-lettered in the last 15 minutes" }
+      - alert: OutboxBacklogGrowing
+        expr: max by (service) (sh_outbox_backlog) > 100
+        for: 10m
+        labels: { severity: medium, runbook: RB-05 }
+        annotations: { summary: "{{ $labels.service }} has more than 100 unsent events" }
+  - name: citycare-agents-security
+    rules:
+      - alert: AgentFailureRateHigh
+        expr: |
+          sum(increase(sh_agent_runs_total{status="failed"}[15m])) / clamp_min(sum(increase(sh_agent_runs_total[15m])), 1) > 0.10
+          and sum(increase(sh_agent_runs_total[15m])) > 10
+        labels: { severity: medium, runbook: RB-06 }
+        annotations: { summary: "More than 10% of agent runs failed" }
+      - alert: ApprovalWaitingTooLong
+        expr: max(sh_agent_approvals_pending_age_s) > 1800
+        labels: { severity: low, runbook: RB-06 }
+        annotations: { summary: "A human approval has been waiting more than 30 minutes" }
+      - alert: ModelErrors
+        expr: sum(increase(sh_llm_errors_total[10m])) > 10
+        labels: { severity: medium, runbook: RB-07 }
+        annotations: { summary: "More than 10 Azure OpenAI errors (throttling or timeouts) in 10 minutes" }
+      - alert: AuthFailureSpike
+        expr: sum(increase(sh_auth_failures_total[5m])) > 30
+        labels: { severity: high, runbook: RB-08 }
+        annotations: { summary: "More than 30 failed sign-ins or token errors in 5 minutes" }
+  - name: citycare-operations
+    rules:
+      - alert: WardNearlyFull
+        expr: max by (ward) (sh_beds_occupancy_ratio) > 0.95
+        for: 15m
+        labels: { severity: low }
+        annotations: { summary: "Ward {{ $labels.ward }} is above 95% occupancy" }

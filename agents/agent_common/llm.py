@@ -29,8 +29,15 @@ def _build_model():
         from langchain_openai import AzureChatOpenAI
 
         kwargs = dict(azure_endpoint=settings.aoai_endpoint, azure_deployment=settings.chat_deployment,
-                      api_version=settings.aoai_api_version, temperature=0.1,
+                      model=settings.chat_model, api_version=settings.aoai_api_version,
                       max_tokens=settings.max_tokens_per_request, timeout=settings.llm_timeout_s, max_retries=2)
+        if settings.chat_model.startswith(("gpt-5", "gpt-6", "o")):
+            # Reasoning models: no custom temperature; keep reasoning short so agent replies stay fast and cheap.
+            # Reasoning tokens count towards max_completion_tokens, hence the larger budget.
+            kwargs.update(reasoning_effort=settings.reasoning_effort,
+                          max_tokens=settings.max_tokens_per_request * 3)
+        else:
+            kwargs["temperature"] = 0.1
         if settings.aoai_api_key:
             kwargs["api_key"] = settings.aoai_api_key
         else:

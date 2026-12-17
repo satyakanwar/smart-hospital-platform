@@ -109,6 +109,6 @@ and the scripts are syntax-checked, but no Azure resources were created.
 
 - [Architecture and design](docs/architecture/design.md) and [decision records](docs/adr)
 - [Event catalogue](events/CATALOG.md)
-- [Deployment](docs/deployment.md) · [SLOs](docs/operations/slo.md) · [Runbooks](docs/operations/runbook.md) · [Error catalogue](docs/operations/error_catalogue.md)
+- [Deploy on an Azure VM (Docker Compose, Prometheus + Grafana)](docs/vm-deployment.md) · [Deployment](docs/deployment.md) · [SLOs](docs/operations/slo.md) · [Runbooks](docs/operations/runbook.md) · [Error catalogue](docs/operations/error_catalogue.md)
 - [Agent evaluation](agents/evaluation/README.md) · [Test report](docs/testing/test_report.md)
 - [Implementation status by phase](docs/phases/status.md)

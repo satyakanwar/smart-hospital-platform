@@ -1,6 +1,8 @@
 """Invoice PDF rendering and storage (local directory or Azure Blob Storage via managed identity)."""
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
+
 import io
 from pathlib import Path
 
@@ -34,12 +36,24 @@ def render_invoice_pdf(inv: Invoice, patient_label: str) -> bytes:
     return buf.getvalue()
 
 
+@asynccontextmanager
+async def _blob_service():
+    """Connection string when configured (e.g. a VM without managed identity), otherwise managed identity."""
+    from azure.storage.blob.aio import BlobServiceClient
+
+    if settings.blob_connection_string:
+        async with BlobServiceClient.from_connection_string(settings.blob_connection_string) as svc:
+            yield svc
+        return
+    from azure.identity.aio import DefaultAzureCredential
+
+    async with DefaultAzureCredential() as cred, BlobServiceClient(settings.blob_account_url, credential=cred) as svc:
+        yield svc
+
+
 async def store(name: str, data: bytes) -> str:
     if settings.storage_backend == "blob":
-        from azure.identity.aio import DefaultAzureCredential
-        from azure.storage.blob.aio import BlobServiceClient
-
-        async with DefaultAzureCredential() as cred, BlobServiceClient(settings.blob_account_url, credential=cred) as svc:
+        async with _blob_service() as svc:
             blob = svc.get_blob_client(settings.blob_container, name)
             await blob.upload_blob(data, overwrite=True, content_type="application/pdf")
         return f"blob://{settings.blob_container}/{name}"
@@ -51,11 +65,8 @@ async def store(name: str, data: bytes) -> str:
 
 async def load(ref: str) -> bytes:
     if ref.startswith("blob://"):
-        from azure.identity.aio import DefaultAzureCredential
-        from azure.storage.blob.aio import BlobServiceClient
-
         container, name = ref[len("blob://"):].split("/", 1)
-        async with DefaultAzureCredential() as cred, BlobServiceClient(settings.blob_account_url, credential=cred) as svc:
+        async with _blob_service() as svc:
             stream = await svc.get_blob_client(container, name).download_blob()
             return await stream.readall()
     return Path(ref[len("file://"):]).read_bytes()
